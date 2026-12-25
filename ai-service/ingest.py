@@ -1,8 +1,9 @@
 import os
 import sys
 import psycopg
-from rag import DB, embed
+from chunk import chunk_text
 from extract import extract
+from rag import DB, embed
 
 
 def ingest_file(path: str, groups: list[str], document_name: str | None = None) -> int:
@@ -11,10 +12,8 @@ def ingest_file(path: str, groups: list[str], document_name: str | None = None) 
 
     chunks = []
     for page, text in extract(path):
-        for i in range(0, len(text), size - overlap):
-            piece = text[i:i + size].strip()
-            if piece:
-                chunks.append((page, piece))
+        for piece in chunk_text(text, size=size, overlap=overlap):
+            chunks.append((page, piece))
 
     if not chunks:
         raise ValueError("No text found (is it a scanned PDF?)")

@@ -32,8 +32,9 @@ def search_chunks(
     limit: int = 4,
     rrf_k: int = DEFAULT_RRF_K,
     query_embedding: str | None = None,
+    include_groups: bool = False,
 ):
-    """Return list of (document, page, chunk_no, content) filtered by groups."""
+    """Return list of (document, page, chunk_no, content[, allowed_groups]) filtered by groups."""
     mode = (mode or "hybrid").lower()
     if mode not in VALID_MODES:
         raise ValueError(f"Unsupported search mode '{mode}'. Use 'semantic' or 'hybrid'.")
@@ -43,62 +44,64 @@ def search_chunks(
 
     q = query_embedding if query_embedding is not None else embed(f"task: search result | query: {question}")
     candidate_limit = max(limit * 4, 20)
+    extra_col = ", allowed_groups" if include_groups else ""
+    extra_join_col = ", c.allowed_groups" if include_groups else ""
 
     with psycopg.connect(DB) as conn:
         if mode == "semantic":
             return conn.execute(
-                """SELECT document, page, chunk_no, content
-                   FROM chunks
-                   WHERE allowed_groups && %s
-                   ORDER BY embedding <=> %s::vector
-                   LIMIT %s""",
+                f"""SELECT document, page, chunk_no, content{extra_col}
+                    FROM chunks
+                    WHERE allowed_groups && %s
+                    ORDER BY embedding <=> %s::vector
+                    LIMIT %s""",
                 (groups, q, limit),
             ).fetchall()
 
         # Hybrid search: combine vector similarity and PostgreSQL full-text search
         # using Reciprocal Rank Fusion (RRF), with identical permission filter on both.
         return conn.execute(
-            """WITH vec AS (
-                   SELECT id,
-                          ROW_NUMBER() OVER (ORDER BY embedding <=> %s::vector) AS rnk
-                   FROM chunks
-                   WHERE allowed_groups && %s
-                   ORDER BY embedding <=> %s::vector
-                   LIMIT %s
-               ),
-               fts AS (
-                   SELECT id,
-                          ROW_NUMBER() OVER (
-                              ORDER BY ts_rank_cd(
-                                  to_tsvector('english', content),
-                                  websearch_to_tsquery('english', %s)
-                              ) DESC
-                          ) AS rnk
-                   FROM chunks
-                   WHERE allowed_groups && %s
-                     AND to_tsvector('english', content) @@ websearch_to_tsquery('english', %s)
-                   ORDER BY ts_rank_cd(
-                       to_tsvector('english', content),
-                       websearch_to_tsquery('english', %s)
-                   ) DESC
-                   LIMIT %s
-               ),
-               combined AS (
-                   SELECT id, 1.0 / (%s + rnk) AS score FROM vec
-                   UNION ALL
-                   SELECT id, 1.0 / (%s + rnk) AS score FROM fts
-               ),
-               fused AS (
-                   SELECT id, SUM(score) AS rrf_score
-                   FROM combined
-                   GROUP BY id
-               )
-               SELECT c.document, c.page, c.chunk_no, c.content
-               FROM fused f
-               JOIN chunks c ON c.id = f.id
-               WHERE c.allowed_groups && %s
-               ORDER BY f.rrf_score DESC
-               LIMIT %s""",
+            f"""WITH vec AS (
+                    SELECT id,
+                           ROW_NUMBER() OVER (ORDER BY embedding <=> %s::vector) AS rnk
+                    FROM chunks
+                    WHERE allowed_groups && %s
+                    ORDER BY embedding <=> %s::vector
+                    LIMIT %s
+                ),
+                fts AS (
+                    SELECT id,
+                           ROW_NUMBER() OVER (
+                               ORDER BY ts_rank_cd(
+                                   to_tsvector('english', content),
+                                   websearch_to_tsquery('english', %s)
+                               ) DESC
+                           ) AS rnk
+                    FROM chunks
+                    WHERE allowed_groups && %s
+                      AND to_tsvector('english', content) @@ websearch_to_tsquery('english', %s)
+                    ORDER BY ts_rank_cd(
+                        to_tsvector('english', content),
+                        websearch_to_tsquery('english', %s)
+                    ) DESC
+                    LIMIT %s
+                ),
+                combined AS (
+                    SELECT id, 1.0 / (%s + rnk) AS score FROM vec
+                    UNION ALL
+                    SELECT id, 1.0 / (%s + rnk) AS score FROM fts
+                ),
+                fused AS (
+                    SELECT id, SUM(score) AS rrf_score
+                    FROM combined
+                    GROUP BY id
+                )
+                SELECT c.document, c.page, c.chunk_no, c.content{extra_join_col}
+                FROM fused f
+                JOIN chunks c ON c.id = f.id
+                WHERE c.allowed_groups && %s
+                ORDER BY f.rrf_score DESC
+                LIMIT %s""",
             (
                 q, groups, q, candidate_limit,
                 question, groups, question, question, candidate_limit,

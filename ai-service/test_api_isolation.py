@@ -144,6 +144,20 @@ class ApiSecurityAndIsolationTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             rag.search_chunks("leave", ["employee"], mode="keyword-only")
 
+    def test_chunk_text_does_not_cut_words_and_overlaps(self):
+        from chunk import chunk_text
+
+        source = "Every full-time employee receives twenty-four days of paid leave per year and must submit requests early."
+        chunks = chunk_text(source, size=45, overlap=15)
+        self.assertGreater(len(chunks), 2)
+        source_words = set(source.split())
+        for part in chunks:
+            self.assertLessEqual(len(part), 45)
+            for w in part.split():
+                self.assertIn(w, source_words, f"Word '{w}' was cut in chunk '{part}'")
+        # Adjacent chunks share at least one whole word overlap
+        self.assertTrue(set(chunks[0].split()) & set(chunks[1].split()))
+
 
 if __name__ == "__main__":
     unittest.main()
