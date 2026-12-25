@@ -1,0 +1,4 @@
+/app/src/test/java/com/sourcelock/backend/AiServiceClientTest.java
+/app/src/test/java/com/sourcelock/backend/AuthLoginTest.java
+/app/src/test/java/com/sourcelock/backend/ConversationAndFeedbackTest.java
+/app/src/test/java/com/sourcelock/backend/DocumentAndAskTest.java

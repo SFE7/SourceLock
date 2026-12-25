@@ -1,0 +1,28 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:sourcelock_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    locations: classpath:db/migration
+
+app:
+  jwt:
+    secret: test-jwt-secret-key-that-is-at-least-32-bytes-long-for-hs256
+    expiration-seconds: 3600
+  seed:
+    enabled: true
+    admin-password: test-admin-password
+    finance-password: test-finance-password
+    employee-password: test-employee-password
+  ai-service:
+    url: http://ai-service.test
+    secret: test-ai-service-secret

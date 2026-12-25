@@ -1,0 +1,7 @@
+com/sourcelock/backend/AuthLoginTest.class
+com/sourcelock/backend/DocumentAndAskTest.class
+com/sourcelock/backend/AiServiceClientTest.class
+com/sourcelock/backend/ConversationAndFeedbackTest.class
+com/sourcelock/backend/AuthLoginTest$LoginPayload.class
+com/sourcelock/backend/DocumentAndAskTest$LoginPayload.class
+com/sourcelock/backend/ConversationAndFeedbackTest$LoginPayload.class

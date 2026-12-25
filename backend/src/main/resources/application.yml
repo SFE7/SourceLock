@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: sourcelock-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/sourcelock}
+    username: ${DB_USERNAME:sourcelock}
+    password: ${DB_PASSWORD:123}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    locations: classpath:db/migration
+
+app:
+  jwt:
+    # Must be at least 32 bytes (256 bits) for HS256
+    secret: ${JWT_SECRET:change-me-in-production-to-a-long-random-secret-key-32bytes+}
+    expiration-seconds: ${JWT_EXPIRATION_SECONDS:3600}
+  seed:
+    enabled: ${SEED_ENABLED:true}
+    admin-password: ${ADMIN_PASSWORD:}
+    finance-password: ${FINANCE_PASSWORD:}
+    employee-password: ${EMPLOYEE_PASSWORD:}
+  ai-service:
+    url: ${AI_SERVICE_URL:http://localhost:8000}
+    secret: ${AI_SERVICE_SECRET:dev-internal-secret-change-me}
