@@ -51,7 +51,7 @@ class ConversationAndFeedbackTest {
     void askSavesConversationAnswerAndSourcesAndSupportsFollowUps() throws Exception {
         String employeeToken = login("employee", "test-employee-password");
 
-        when(aiServiceClient.ask(anyString(), anyList())).thenReturn(
+        when(aiServiceClient.ask(anyString(), anyList(), anyString())).thenReturn(
                 new AskResult("Office opens at 9am [handbook.txt, chunk 1].",
                         List.of(new SourceItem("handbook.txt", "chunk 1"))),
                 new AskResult("It closes at 6pm [handbook.txt, chunk 2].",
@@ -99,7 +99,7 @@ class ConversationAndFeedbackTest {
     @Test
     void ownerCanRateThumbsUpAndDownWithOptionalComment() throws Exception {
         String financeToken = login("finance", "test-finance-password");
-        when(aiServiceClient.ask(anyString(), anyList())).thenReturn(
+        when(aiServiceClient.ask(anyString(), anyList(), anyString())).thenReturn(
                 new AskResult("Q4 budget is 500k.", List.of(new SourceItem("budget.pdf", "page 2"))));
 
         MvcResult result = mockMvc.perform(post("/ask")
@@ -146,7 +146,7 @@ class ConversationAndFeedbackTest {
         String employeeToken = login("employee", "test-employee-password");
         String adminToken = login("admin", "test-admin-password");
 
-        when(aiServiceClient.ask(anyString(), anyList())).thenReturn(
+        when(aiServiceClient.ask(anyString(), anyList(), anyString())).thenReturn(
                 new AskResult("Confidential Q4 forecast.", List.of(new SourceItem("q4.pdf", "page 1"))));
 
         MvcResult result = mockMvc.perform(post("/ask")

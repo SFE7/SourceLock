@@ -130,7 +130,7 @@ class DocumentAndAskTest {
         String employeeToken = login("employee", "test-employee-password");
         String financeToken = login("finance", "test-finance-password");
 
-        when(aiServiceClient.ask(anyString(), anyList())).thenAnswer(inv -> {
+        when(aiServiceClient.ask(anyString(), anyList(), anyString())).thenAnswer(inv -> {
             List<String> groups = inv.getArgument(1);
             if (groups.contains("finance")) {
                 return new AskResult(
@@ -145,15 +145,17 @@ class DocumentAndAskTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + employeeToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"question": "What is the Q4 bonus pool?", "groups": ["finance"]}
+                                {"question": "What is the Q4 bonus pool?", "groups": ["finance"], "mode": "semantic"}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.answer").value("I don't know: no accessible documents."))
                 .andExpect(jsonPath("$.sources.length()").value(0));
 
         ArgumentCaptor<List<String>> groupsCaptor = ArgumentCaptor.forClass(List.class);
-        verify(aiServiceClient).ask(anyString(), groupsCaptor.capture());
+        ArgumentCaptor<String> modeCaptor = ArgumentCaptor.forClass(String.class);
+        verify(aiServiceClient).ask(anyString(), groupsCaptor.capture(), modeCaptor.capture());
         assertThat(groupsCaptor.getValue()).containsExactly("employee");
+        assertThat(modeCaptor.getValue()).isEqualTo("semantic");
 
         // Finance user can retrieve the finance document
         mockMvc.perform(post("/ask")

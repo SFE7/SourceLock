@@ -1,0 +1,162 @@
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <span class="brand-name">SourceLock</span>
+      <button type="button" class="btn-new" (click)="startNewChat()">+ New</button>
+    </div>
+
+    <div class="conversation-list">
+      @if (loadingList()) {
+        <p class="muted-note">Loading history...</p>
+      } @else if (conversations().length === 0) {
+        <p class="muted-note">No conversations yet.</p>
+      } @else {
+        @for (conv of conversations(); track conv.id) {
+          <button
+            type="button"
+            class="conv-item"
+            [class.active]="conv.id === activeConversationId()"
+            (click)="selectConversation(conv.id)"
+          >
+            <span class="conv-title">{{ conv.title }}</span>
+            <span class="conv-meta">{{ conv.messageCount }} msg</span>
+          </button>
+        }
+      }
+    </div>
+
+    <div class="sidebar-footer">
+      @if (auth.isAdmin()) {
+        <a routerLink="/admin/upload" class="nav-link">Upload documents</a>
+      }
+      <div class="user-row">
+        <div class="user-info">
+          <strong>{{ auth.user()?.username }}</strong>
+          <span class="user-groups">{{ auth.user()?.groups?.join(', ') || 'no groups' }}</span>
+        </div>
+        <button type="button" class="btn-ghost" (click)="logout()">Sign out</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="chat-main">
+    <div class="messages-area">
+      @if (loadingChat()) {
+        <div class="empty-state">Loading conversation...</div>
+      } @else if (messages().length === 0) {
+        <div class="empty-state">
+          <h2>Ask your documents</h2>
+          <p>Answers include citations and only search documents in your groups.</p>
+        </div>
+      } @else {
+        <div class="message-thread">
+          @for (msg of messages(); track msg.id) {
+            <div class="turn">
+              <div class="bubble user-bubble">{{ msg.question }}</div>
+
+              <div class="bubble assistant-bubble">
+                <p class="answer-text">{{ msg.answer }}</p>
+
+                @if (msg.sources.length > 0) {
+                  <div class="sources">
+                    @for (src of msg.sources; track src.document + src.location) {
+                      <span class="source-chip">{{ src.document }} · {{ src.location }}</span>
+                    }
+                  </div>
+                }
+
+                <div class="feedback-bar">
+                  <button
+                    type="button"
+                    class="thumb-btn"
+                    [class.selected-up]="msg.rating === 'UP'"
+                    title="Thumbs up"
+                    (click)="openFeedback(msg, 'UP')"
+                  >
+                    &#x1F44D;
+                  </button>
+                  <button
+                    type="button"
+                    class="thumb-btn"
+                    [class.selected-down]="msg.rating === 'DOWN'"
+                    title="Thumbs down"
+                    (click)="openFeedback(msg, 'DOWN')"
+                  >
+                    &#x1F44E;
+                  </button>
+                  @if (msg.feedbackComment) {
+                    <span class="saved-comment">"{{ msg.feedbackComment }}"</span>
+                  }
+                </div>
+
+                @if (activeFeedbackMessageId() === msg.id) {
+                  <div class="feedback-form">
+                    <span class="feedback-label">
+                      {{ pendingRating() === 'UP' ? 'Thumbs up' : 'Thumbs down' }} — optional comment
+                    </span>
+                    <input
+                      type="text"
+                      [ngModel]="feedbackComment()"
+                      (ngModelChange)="feedbackComment.set($event)"
+                      placeholder="Add a short comment..."
+                    />
+                    <div class="feedback-actions">
+                      <button
+                        type="button"
+                        class="btn-sm-primary"
+                        [disabled]="savingFeedback()"
+                        (click)="submitFeedback(msg.id)"
+                      >
+                        {{ savingFeedback() ? 'Saving...' : 'Save' }}
+                      </button>
+                      <button type="button" class="btn-ghost" (click)="closeFeedback()">Cancel</button>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          @if (sending()) {
+            <div class="thinking">Searching accessible documents...</div>
+          }
+        </div>
+      }
+    </div>
+
+    @if (error()) {
+      <div class="chat-error">{{ error() }}</div>
+    }
+
+    <form class="composer" (ngSubmit)="sendQuestion()">
+      <div class="mode-switch" role="group" aria-label="Search mode">
+        <button
+          type="button"
+          class="mode-btn"
+          [class.active]="searchMode() === 'hybrid'"
+          (click)="searchMode.set('hybrid')"
+        >
+          Hybrid
+        </button>
+        <button
+          type="button"
+          class="mode-btn"
+          [class.active]="searchMode() === 'semantic'"
+          (click)="searchMode.set('semantic')"
+        >
+          Semantic
+        </button>
+      </div>
+      <input
+        type="text"
+        name="question"
+        [(ngModel)]="question"
+        placeholder="Ask a question..."
+        [disabled]="sending()"
+      />
+      <button type="submit" class="btn-send" [disabled]="sending() || !question.trim()">
+        Send
+      </button>
+    </form>
+  </main>
+</div>

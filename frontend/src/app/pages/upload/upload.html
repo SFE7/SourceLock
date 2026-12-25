@@ -1,0 +1,61 @@
+<div class="upload-page">
+  <div class="upload-card">
+    <div class="header">
+      <div>
+        <h1>Upload document</h1>
+        <p>Only admins can upload PDF, DOCX, or TXT files and assign access groups.</p>
+      </div>
+      <a routerLink="/chat" class="back-link">Back to chat</a>
+    </div>
+
+    <form (ngSubmit)="submit()">
+      <label class="field">
+        <span>Document file</span>
+        <input type="file" accept=".pdf,.docx,.txt" (change)="onFileSelected($event)" />
+        @if (selectedFile()) {
+          <span class="file-hint">Selected: {{ selectedFile()?.name }}</span>
+        }
+      </label>
+
+      <div class="field">
+        <span>Allowed groups</span>
+        <div class="group-list">
+          @for (group of availableGroups; track group) {
+            <label class="group-chip">
+              <input
+                type="checkbox"
+                [checked]="selectedGroups().has(group)"
+                (change)="toggleGroup(group)"
+              />
+              <span>{{ group }}</span>
+            </label>
+          }
+        </div>
+        <div class="add-group-row">
+          <input
+            type="text"
+            name="customGroup"
+            [(ngModel)]="customGroup"
+            placeholder="Add another group..."
+          />
+          <button type="button" class="btn-secondary" (click)="addCustomGroup()">Add</button>
+        </div>
+      </div>
+
+      @if (error()) {
+        <div class="alert-error">{{ error() }}</div>
+      }
+
+      @if (result()) {
+        <div class="alert-success">
+          Uploaded <strong>{{ result()?.document }}</strong> ({{ result()?.chunks_stored }} chunks)
+          for groups: {{ result()?.groups?.join(', ') }}.
+        </div>
+      }
+
+      <button type="submit" class="btn-primary" [disabled]="uploading()">
+        {{ uploading() ? 'Uploading...' : 'Upload & index' }}
+      </button>
+    </form>
+  </div>
+</div>

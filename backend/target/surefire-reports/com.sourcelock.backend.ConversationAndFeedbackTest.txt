@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: com.sourcelock.backend.ConversationAndFeedbackTest
 -------------------------------------------------------------------------------
-Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.197 s -- in com.sourcelock.backend.ConversationAndFeedbackTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.315 s -- in com.sourcelock.backend.ConversationAndFeedbackTest

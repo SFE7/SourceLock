@@ -3,6 +3,7 @@ import binascii
 import os
 import secrets
 import tempfile
+from typing import Literal
 from fastapi import Depends, FastAPI, Header, HTTPException, status
 from pydantic import BaseModel, Field
 from ingest import ingest_file
@@ -30,6 +31,7 @@ def verify_internal_secret(x_internal_secret: str | None = Header(default=None))
 class Question(BaseModel):
     question: str = Field(min_length=1)
     groups: list[str]
+    mode: Literal["semantic", "hybrid"] = "hybrid"
 
 
 class IngestRequest(BaseModel):
@@ -40,7 +42,7 @@ class IngestRequest(BaseModel):
 
 @app.post("/ask", dependencies=[Depends(verify_internal_secret)])
 def ask(body: Question):
-    return answer(body.question, body.groups)
+    return answer(body.question, body.groups, mode=body.mode)
 
 
 @app.post("/ingest", dependencies=[Depends(verify_internal_secret)])

@@ -1,0 +1,90 @@
+[
+  {
+    "id": "q1",
+    "question": "Where is Northstar Labs' main office located?",
+    "groups": ["finance"],
+    "expected_document": "knowflow_test_document.pdf",
+    "expected_page": 1,
+    "answerable": true
+  },
+  {
+    "id": "q2",
+    "question": "What are the standard working hours at Northstar Labs?",
+    "groups": ["finance"],
+    "expected_document": "knowflow_test_document.pdf",
+    "expected_page": 1,
+    "answerable": true
+  },
+  {
+    "id": "q3",
+    "question": "What is the standard meal limit for a client meeting in Tunisian dinars?",
+    "groups": ["finance"],
+    "expected_document": "knowflow_test_document.pdf",
+    "expected_page": 1,
+    "answerable": true
+  },
+  {
+    "id": "q4",
+    "question": "How should employees report a laptop, account, or network issue?",
+    "groups": ["finance"],
+    "expected_document": "knowflow_test_document.pdf",
+    "expected_page": 2,
+    "answerable": true
+  },
+  {
+    "id": "q5",
+    "question": "What is the maximum supply purchase cost before needing department head approval?",
+    "groups": ["finance"],
+    "expected_document": "knowflow_test_document.pdf",
+    "expected_page": 3,
+    "answerable": true
+  },
+  {
+    "id": "q6",
+    "question": "When are expense claims reviewed and paid?",
+    "groups": ["finance"],
+    "expected_document": "knowflow_test_document.pdf",
+    "expected_page": 3,
+    "answerable": true
+  },
+  {
+    "id": "q7",
+    "question": "How many days of paid leave does a full-time employee receive per year?",
+    "groups": ["employee"],
+    "expected_document": "policy.txt",
+    "expected_page": null,
+    "answerable": true
+  },
+  {
+    "id": "q8",
+    "question": "When is a medical certificate required for sick leave?",
+    "groups": ["employee"],
+    "expected_document": "policy.txt",
+    "expected_page": null,
+    "answerable": true
+  },
+  {
+    "id": "u1",
+    "question": "What is the company's parental leave policy for Mars colonists?",
+    "groups": ["finance", "employee"],
+    "expected_document": null,
+    "expected_page": null,
+    "answerable": false
+  },
+  {
+    "id": "u2",
+    "question": "What is the CEO's personal home phone number?",
+    "groups": ["finance", "employee"],
+    "expected_document": null,
+    "expected_page": null,
+    "answerable": false
+  },
+  {
+    "id": "u3",
+    "question": "What is the standard meal limit for a client meeting in Tunisian dinars?",
+    "groups": ["employee"],
+    "expected_document": null,
+    "expected_page": null,
+    "answerable": false
+  }
+]

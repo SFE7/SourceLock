@@ -38,11 +38,14 @@ class FakeConn:
         return False
 
     def execute(self, sql, params=None):
-        if "SELECT document" in sql:
-            groups = set(params[0])
+        if "SELECT document" in sql or "SELECT c.document" in sql:
+            self.last_sql = sql
+            self.last_params = params
+            # In hybrid query, groups appear 3 times (vec, fts, final join); in semantic, once
+            groups = set(params[1] if "WITH vec AS" in sql else params[0])
             self.last_groups = groups
             rows = [
-                (doc, f"chunk {no}", content)
+                (doc, None, no, content)
                 for (doc, no, content, allowed) in self.store
                 if groups & set(allowed)
             ]
@@ -122,6 +125,24 @@ class ApiSecurityAndIsolationTest(unittest.TestCase):
                 blocked = rag.answer("What is the bonus pool?", ["employee"])
                 self.assertEqual(blocked["sources"], [])
                 self.assertIn("no accessible documents", blocked["answer"].lower())
+
+    def test_hybrid_search_applies_permission_filter_to_both_branches(self):
+        fake_conn = FakeConn([("policy.txt", 1, "Leave policy.", ["employee"])])
+        with patch.object(rag, "embed", return_value="[0.1, 0.2]"), \
+             patch.object(rag.psycopg, "connect", return_value=fake_conn):
+            rag.search_chunks("leave policy", ["employee"], mode="hybrid", limit=5)
+
+        sql = fake_conn.last_sql
+        self.assertIn("to_tsvector('english', content)", sql)
+        self.assertIn("websearch_to_tsquery('english'", sql)
+        self.assertEqual(sql.count("allowed_groups && %s"), 3)
+        self.assertEqual(fake_conn.last_params[1], ["employee"])
+        self.assertEqual(fake_conn.last_params[5], ["employee"])
+        self.assertEqual(fake_conn.last_params[11], ["employee"])
+
+    def test_search_chunks_rejects_invalid_mode(self):
+        with self.assertRaises(ValueError):
+            rag.search_chunks("leave", ["employee"], mode="keyword-only")
 
 
 if __name__ == "__main__":

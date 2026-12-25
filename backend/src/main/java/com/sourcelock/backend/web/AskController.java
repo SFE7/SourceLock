@@ -59,8 +59,9 @@ public class AskController {
             conversation = conversationRepository.save(new Conversation(user, toTitle(request.question())));
         }
 
+        String mode = normalizeMode(request.mode());
         List<String> groups = authUser.groups();
-        AskResult result = aiServiceClient.ask(request.question(), groups);
+        AskResult result = aiServiceClient.ask(request.question(), groups, mode);
         String answer = (result != null && result.answer() != null) ? result.answer() : "";
         List<SourceItem> sources = (result != null && result.sources() != null) ? result.sources() : List.of();
 
@@ -73,12 +74,23 @@ public class AskController {
         return new AskResponse(conversation.getId(), message.getId(), answer, sources);
     }
 
+    private String normalizeMode(String mode) {
+        if (mode == null || mode.isBlank()) {
+            return "hybrid";
+        }
+        String normalized = mode.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!normalized.equals("semantic") && !normalized.equals("hybrid")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mode must be 'semantic' or 'hybrid'");
+        }
+        return normalized;
+    }
+
     private String toTitle(String question) {
         String trimmed = question.trim();
         return trimmed.length() <= MAX_TITLE_LENGTH ? trimmed : trimmed.substring(0, MAX_TITLE_LENGTH);
     }
 
-    public record AskRequest(@NotBlank String question, Long conversationId) {
+    public record AskRequest(@NotBlank String question, Long conversationId, String mode) {
     }
 
     public record AskResponse(Long conversationId, Long messageId, String answer, List<SourceItem> sources) {

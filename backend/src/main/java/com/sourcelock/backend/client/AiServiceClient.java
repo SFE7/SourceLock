@@ -24,11 +24,15 @@ public class AiServiceClient {
     }
 
     public AskResult ask(String question, List<String> groups) {
+        return ask(question, groups, "hybrid");
+    }
+
+    public AskResult ask(String question, List<String> groups, String mode) {
         return restClient.post()
                 .uri("/ask")
                 .header(INTERNAL_SECRET_HEADER, internalSecret)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(new AskPayload(question, groups))
+                .body(new AskPayload(question, groups, mode))
                 .retrieve()
                 .body(AskResult.class);
     }
@@ -44,7 +48,7 @@ public class AiServiceClient {
                 .body(IngestResult.class);
     }
 
-    public record AskPayload(String question, List<String> groups) {
+    public record AskPayload(String question, List<String> groups, String mode) {
     }
 
     public record IngestPayload(String filename, String content_base64, List<String> groups) {
